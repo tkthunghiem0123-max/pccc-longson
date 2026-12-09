@@ -1,0 +1,59 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - ÁP DỤNG MÃ GIẢM GIÁ
+autonumber
+hide footbox
+scale max 740 width
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Khách hàng" as Customer
+boundary "Trình duyệt" as Browser
+control "Website" as App
+control "Xử lý giỏ hàng" as CartRoute
+control "Kiểm tra mã" as CouponService
+database "CSDL\n(coupons, giỏ hàng)" as DB
+collections "Session" as Session
+
+Customer -> Browser: Nhập mã giảm giá
+Browser -> App: POST /checkout/coupon\n(kèm mã xác nhận)
+App -> App: Kiểm tra mã xác nhận
+App -> CartRoute: Xử lý mã giảm giá
+CartRoute -> CouponService: Chuẩn hóa mã và đọc giỏ hàng
+CouponService -> CouponService: Tính giá trị tạm tính
+CouponService -> DB: Tìm mã, kiểm tra hạn dùng và lượt sử dụng
+DB --> CouponService: Thông tin mã giảm giá hoặc không tìm thấy
+CouponService -> CouponService: Kiểm tra giá trị đơn tối thiểu\nvà tính mức giảm
+
+alt Mã hợp lệ
+  CouponService --> CartRoute: Trả mức giảm (không vượt tạm tính)
+  CartRoute -> Session: Lưu mã giảm giá
+  CartRoute -> Session: Lưu thông báo áp dụng thành công
+else Mã không hợp lệ
+  CouponService --> CartRoute: Trả kết quả không hợp lệ
+  CartRoute -> Session: Lưu thông báo lỗi
+end
+
+CartRoute --> Browser: Chuyển về /cart
+Browser -> App: GET /cart
+App -> CartRoute: Tải lại giỏ và mã đang áp dụng
+CartRoute -> CouponService: Tính lại tạm tính và mức giảm
+CouponService -> DB: Đọc lại mã giảm giá
+DB --> CouponService: Thông tin mã hiện tại
+CouponService --> CouponService: Xác nhận điều kiện và tính tổng tiền
+CouponService --> CartRoute: Tạm tính, giảm giá, tổng thanh toán
+CartRoute --> Browser: Hiển thị kết quả và thông báo
+Browser --> Customer: Xem giỏ hàng sau khi áp dụng mã
+@enduml

@@ -1,0 +1,75 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - QUẢN LÝ ĐƠN HÀNG
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Quản trị viên" as Admin
+boundary "Trang quản trị" as Browser
+control "Website" as App
+control "Xử lý đơn hàng" as OrderAdmin
+database "CSDL\n(orders, order_items, products)" as DB
+
+Admin -> Browser: Mở mục Đơn hàng
+Browser -> App: GET /admin/orders
+App -> OrderAdmin: Tải danh sách đơn
+OrderAdmin -> DB: Lấy đơn theo trạng thái, thanh toán, ngày
+DB --> OrderAdmin: Danh sách tối đa 250 đơn
+OrderAdmin --> Browser: Hiển thị danh sách và bộ lọc
+
+opt Lọc danh sách
+  Admin -> Browser: Chọn điều kiện lọc
+  Browser -> App: GET /admin/orders?...
+  App -> DB: Tìm đơn phù hợp
+  DB --> App: Danh sách đã lọc
+  App --> Browser: Cập nhật danh sách
+end
+
+Admin -> Browser: Mở một đơn hàng
+Browser -> App: GET /admin/orders/{id}
+App -> DB: Lấy đơn và các mặt hàng
+DB --> App: Chi tiết đơn hàng
+App --> Browser: Hiển thị thông tin đơn
+
+alt Cập nhật trạng thái đơn
+  Admin -> Browser: Chọn trạng thái mới
+  Browser -> App: POST /admin/orders/{id}/status\n(kèm mã xác nhận)
+  App -> App: Kiểm tra mã xác nhận và trạng thái
+  App -> DB: Cập nhật đơn trong giao dịch
+  opt Hủy đơn hoặc khôi phục đơn đã hủy
+    App -> DB: Điều chỉnh tồn kho theo chi tiết đơn
+  end
+  opt Đơn COD chuyển sang Hoàn thành
+    App -> DB: Đánh dấu đã thanh toán
+  end
+  DB --> App: Lưu trạng thái và tồn kho
+  App --> Browser: Báo kết quả, quay lại chi tiết đơn
+else Xác nhận chuyển khoản
+  Admin -> Browser: Xác nhận đã nhận tiền
+  Browser -> App: POST /admin/orders/{id}/confirm-payment\n(kèm mã xác nhận)
+  App -> App: Kiểm tra mã xác nhận
+  App -> DB: Khóa và kiểm tra đơn chuyển khoản chưa trả
+  alt Đơn hợp lệ
+    App -> DB: Đánh dấu đã thanh toán; pending thành confirmed
+    DB --> App: Đã cập nhật
+    App --> Browser: Báo xác nhận thành công
+  else Không phải chuyển khoản chưa thanh toán
+    App --> Browser: Báo không thể xác nhận thanh toán
+  end
+end
+@enduml

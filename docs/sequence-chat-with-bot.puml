@@ -1,0 +1,59 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - CHATBOT TƯ VẤN
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Khách hàng" as Customer
+boundary "Khung chat" as ChatUI
+control "Chatbot" as Bot
+database "CSDL\n(chatbot_faqs, chat_messages, contacts)" as DB
+
+Customer -> ChatUI: Nhập câu hỏi và gửi
+ChatUI -> Bot: POST /chatbot/message\n(kèm mã xác nhận)
+Bot -> Bot: Kiểm tra câu hỏi 1–500 ký tự\nvà giới hạn 30 tin / 10 phút
+alt Tin nhắn không hợp lệ hoặc gửi quá nhanh
+  Bot --> ChatUI: Trả thông báo lỗi, found=false
+  ChatUI --> Customer: Hiển thị thông báo và hỗ trợ liên hệ
+else Tin nhắn hợp lệ
+  Bot -> DB: Lấy các câu hỏi thường gặp đang bật
+  DB --> Bot: Từ khóa và câu trả lời
+  Bot -> Bot: Chuẩn hóa câu hỏi, so từ khóa\ncó dấu và không dấu
+  alt Tìm thấy câu trả lời phù hợp nhất
+    Bot -> DB: Lưu tin khách và câu trả lời bot\ntheo phiên chat
+    DB --> Bot: Đã lưu hội thoại
+    Bot --> ChatUI: Trả câu trả lời, found=true
+    ChatUI --> Customer: Hiển thị tư vấn
+  else Không tìm thấy câu trả lời
+    Bot -> DB: Lưu câu hỏi và phản hồi chưa hiểu
+    DB --> Bot: Đã lưu hội thoại
+    Bot --> ChatUI: Trả lời chưa hiểu, found=false
+    ChatUI --> Customer: Hiển thị form để lại thông tin
+    Customer -> ChatUI: Nhập họ tên và số điện thoại
+    ChatUI -> Bot: POST /chatbot/leave-contact\n(kèm mã xác nhận)
+    Bot -> Bot: Kiểm tra tên và số điện thoại 10 chữ số
+    alt Thông tin hợp lệ
+      Bot -> DB: Lưu liên hệ để nhân viên hỗ trợ
+      DB --> Bot: Đã tiếp nhận
+      Bot --> ChatUI: Xác nhận gửi thông tin
+    else Thông tin không hợp lệ
+      Bot --> ChatUI: Báo lỗi để khách nhập lại
+    end
+  end
+end
+@enduml

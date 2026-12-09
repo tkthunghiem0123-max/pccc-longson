@@ -1,0 +1,66 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - QUẢN LÝ SẢN PHẨM
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Quản trị viên" as Admin
+boundary "Trang quản trị" as Browser
+control "Website" as App
+control "Quản lý sản phẩm" as ProductAdmin
+database "CSDL" as DB
+
+Admin -> Browser: Mở mục Sản phẩm
+Browser -> App: GET /admin/products
+App -> ProductAdmin: Tải danh sách sản phẩm
+ProductAdmin -> DB: Lấy danh sách và tổng số trang
+DB --> ProductAdmin: Sản phẩm theo trang
+ProductAdmin --> Browser: Hiển thị danh sách
+
+alt Tìm sản phẩm
+  Admin -> Browser: Nhập từ khóa
+  Browser -> App: GET /admin/products?q=...
+  App -> DB: Tìm theo tên hoặc SKU
+  DB --> App: Kết quả phân trang
+  App --> Browser: Hiển thị kết quả
+else Thêm hoặc sửa sản phẩm
+  Admin -> Browser: Nhập thông tin và lưu
+  Browser -> App: POST /admin/products hoặc\nPOST /admin/products/{id}/edit (kèm mã xác nhận)
+  App -> App: Kiểm tra mã xác nhận, dữ liệu và ảnh
+  alt Thông tin không hợp lệ hoặc SKU đã dùng
+    App --> Browser: Báo lỗi và giữ dữ liệu biểu mẫu
+  else Thông tin hợp lệ
+    App -> DB: Tạo mới hoặc cập nhật sản phẩm\nvà lưu ảnh trong giao dịch
+    DB --> App: Đã lưu
+    App --> Browser: Báo thành công, quay về danh sách
+  end
+else Ẩn sản phẩm
+  Admin -> Browser: Chọn Ẩn
+  Browser -> App: POST /admin/products/{id}/hide\n(kèm mã xác nhận)
+  App -> DB: Đặt is_active = 0
+  DB --> App: Đã ẩn
+  App --> Browser: Cập nhật danh sách
+else Xóa hẳn sản phẩm
+  Admin -> Browser: Chọn Xóa và xác nhận
+  Browser -> App: POST /admin/products/{id}/delete\n(kèm mã xác nhận)
+  App -> DB: Xóa cart_items, ảnh, đánh giá và sản phẩm\ntrong một giao dịch
+  DB --> App: Đơn cũ giữ bản chụp; product_id thành NULL
+  App -> App: Dọn ảnh không còn được sử dụng
+  App --> Browser: Báo xóa thành công
+end
+@enduml

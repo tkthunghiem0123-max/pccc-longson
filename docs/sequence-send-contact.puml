@@ -1,0 +1,52 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - GỬI LIÊN HỆ
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Khách hàng" as Customer
+boundary "Trình duyệt" as Browser
+control "Website" as App
+control "Xử lý liên hệ" as Contact
+database "CSDL\n(contacts)" as DB
+
+Customer -> Browser: Mở trang liên hệ
+Browser -> App: GET /contact
+App -> Contact: Lấy thông tin cửa hàng
+Contact --> Browser: Hiển thị form liên hệ
+
+Customer -> Browser: Nhập thông tin và gửi lời nhắn
+Browser -> App: POST /contact\n(kèm mã xác nhận)
+App -> App: Kiểm tra mã xác nhận
+App -> Contact: Kiểm tra dữ liệu liên hệ
+Contact -> Contact: Họ tên ≥ 2, tiêu đề ≥ 3,\nnội dung 10–3.000 ký tự
+Contact -> Contact: Email và số điện thoại có thể để trống;\nnếu nhập phải đúng định dạng
+
+alt Dữ liệu không hợp lệ
+  Contact --> Browser: Hiển thị lỗi, giữ dữ liệu đã nhập
+  Browser --> Customer: Chỉnh sửa thông tin
+else Dữ liệu hợp lệ
+  Contact -> DB: Lưu liên hệ mới
+  DB --> Contact: Đã lưu
+  Contact -> Contact: Tạo thông báo gửi thành công
+  Contact --> Browser: Chuyển về /contact
+  Browser -> App: GET /contact
+  App --> Browser: Hiển thị xác nhận đã nhận lời nhắn
+  Browser --> Customer: Xem thông báo gửi thành công
+end
+@enduml

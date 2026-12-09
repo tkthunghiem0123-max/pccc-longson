@@ -1,0 +1,50 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - QUẢN LÝ LIÊN HỆ KHÁCH HÀNG
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Quản trị viên" as Admin
+boundary "Trang quản trị" as Browser
+control "Website" as App
+control "Xử lý liên hệ" as ContactAdmin
+database "CSDL\n(contacts)" as DB
+
+Admin -> Browser: Mở mục Liên hệ
+Browser -> App: GET /admin/contacts
+App -> ContactAdmin: Tải danh sách liên hệ
+ContactAdmin -> DB: Lấy tối đa 300 liên hệ\n(chưa xử lý trước)
+DB --> ContactAdmin: Nội dung và trạng thái liên hệ
+ContactAdmin --> Browser: Hiển thị danh sách
+
+alt Đánh dấu đã xử lý
+  Admin -> Browser: Chọn Đã xử lý
+  Browser -> App: POST /admin/contacts/{id}/resolve\n(kèm mã xác nhận)
+  App -> App: Kiểm tra mã xác nhận
+  App -> DB: Đặt is_resolved = 1
+  DB --> App: Đã cập nhật
+  App --> Browser: Báo thành công, tải lại danh sách
+else Xóa liên hệ
+  Admin -> Browser: Chọn Xóa
+  Browser -> App: POST /admin/contacts/{id}/delete\n(kèm mã xác nhận)
+  App -> App: Kiểm tra mã xác nhận
+  App -> DB: Xóa liên hệ
+  DB --> App: Đã xóa
+  App --> Browser: Báo thành công, tải lại danh sách
+end
+@enduml

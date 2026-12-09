@@ -1,0 +1,69 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - ĐĂNG KÝ TÀI KHOẢN
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Khách hàng" as Customer
+boundary "Trình duyệt" as Browser
+control "Website" as Front
+control "Xử lý tài khoản" as Auth
+control "Kiểm tra dữ liệu" as Validator
+database "CSDL\n(users)" as DB
+control "Gắn dữ liệu khách" as GuestData
+collections "Session khách hàng" as Session
+
+Customer -> Browser: Chọn Đăng ký
+Browser -> Front: GET /register
+Front -> Auth: Yêu cầu biểu mẫu đăng ký
+Auth --> Browser: Hiển thị biểu mẫu
+Browser --> Customer: Họ tên, email, số điện thoại, mật khẩu
+
+Customer -> Browser: Nhập thông tin và gửi biểu mẫu
+Browser -> Front: POST /register\n(kèm mã xác nhận)
+Front -> Front: Kiểm tra mã xác nhận
+Front -> Auth: Xử lý yêu cầu đăng ký
+Auth -> Validator: Kiểm tra thông tin đăng ký
+
+alt Thông tin không hợp lệ
+  Validator --> Auth: Tên, email, số điện thoại hoặc mật khẩu chưa hợp lệ
+  Auth --> Browser: Hiển thị lại biểu mẫu và thông báo lỗi
+  Browser --> Customer: Chỉnh sửa thông tin đăng ký
+else Thông tin hợp lệ
+  Validator --> Auth: Thông tin hợp lệ
+  Auth -> Auth: Tạo bản mã cho mật khẩu
+  Auth -> DB: Lưu tài khoản mới với quyền khách hàng
+  alt Email đã được đăng ký
+    DB --> Auth: Báo email bị trùng
+    Auth --> Browser: Hiển thị lỗi email đã được đăng ký
+    Browser --> Customer: Nhập email khác
+  else Tạo tài khoản thành công
+    DB --> Auth: Trả mã tài khoản mới
+    Auth -> GuestData: Gắn giỏ hàng và đơn khách vãng lai (nếu có)
+    GuestData -> DB: Cập nhật dữ liệu khách
+    DB --> GuestData: Hoàn tất gắn dữ liệu
+    GuestData --> Auth: Tiếp tục hoàn tất đăng ký
+    Auth -> Session: Xóa dữ liệu giỏ và đơn guest
+    Auth -> Session: Tạo session ID mới
+    Auth -> Session: Lưu tài khoản đăng nhập và mã xác nhận mới
+    Auth --> Browser: Chuyển đến /account
+    Browser -> Front: GET /account
+    Front --> Browser: Trả trang tài khoản mới
+    Browser --> Customer: Hiển thị tài khoản vừa đăng ký
+  end
+end
+@enduml

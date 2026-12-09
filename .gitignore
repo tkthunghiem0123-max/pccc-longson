@@ -1,0 +1,11 @@
+node_modules/
+.env
+database/*.sqlite
+database/*.sqlite-shm
+database/*.sqlite-wal
+database/data-demo.sql
+_node_cu/database/*.sqlite
+_node_cu/database/*.sqlite-shm
+_node_cu/database/*.sqlite-wal
+public/uploads/*
+!public/uploads/.gitkeep

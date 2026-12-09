@@ -1,0 +1,46 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - ĐĂNG XUẤT TÀI KHOẢN KHÁCH HÀNG
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Khách hàng" as Customer
+boundary "Trình duyệt" as Browser
+control "Website" as Front
+control "Xử lý tài khoản" as Auth
+collections "Session khách hàng" as Session
+
+Customer -> Browser: Chọn Đăng xuất
+Browser -> Front: Gửi yêu cầu POST /logout\n(kèm mã xác nhận)
+Front -> Front: Kiểm tra mã xác nhận
+Front -> Auth: Xử lý yêu cầu đăng xuất
+Auth -> Session: Kết thúc phiên làm việc
+
+alt Có phiên đăng nhập đang hoạt động
+  Session -> Session: Xóa dữ liệu phiên
+  Session -> Browser: Hết hạn cookie đăng nhập
+  Session -> Session: Hủy session
+  Session --> Auth: Đã đăng xuất
+else Không có phiên hoạt động
+  Session --> Auth: Không cần xóa session
+end
+
+Auth --> Browser: Chuyển về trang chủ (/)
+Browser -> Front: GET /
+Front --> Browser: Hiển thị trang chủ ở trạng thái khách
+Browser --> Customer: Đăng xuất thành công
+@enduml

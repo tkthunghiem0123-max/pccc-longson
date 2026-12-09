@@ -1,0 +1,59 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - QUẢN LÝ MÃ GIẢM GIÁ
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Quản trị viên" as Admin
+boundary "Trang quản trị" as Browser
+control "Website" as App
+control "Quản lý mã giảm giá" as CouponAdmin
+database "CSDL\n(coupons)" as DB
+
+Admin -> Browser: Mở mục Mã giảm giá
+Browser -> App: GET /admin/coupons
+App -> CouponAdmin: Tải danh sách mã
+CouponAdmin -> DB: Lấy mã và điều kiện áp dụng
+DB --> CouponAdmin: Danh sách mã giảm giá
+CouponAdmin --> Browser: Hiển thị danh sách và biểu mẫu
+
+alt Tạo hoặc sửa mã
+  Admin -> Browser: Nhập mã và điều kiện giảm
+  Browser -> App: POST /admin/coupons hoặc\nPOST /admin/coupons/{id}/edit\n(kèm mã xác nhận)
+  App -> App: Kiểm tra mã, loại/giá trị giảm,\nđơn tối thiểu, lượt dùng và ngày hết hạn
+  alt Dữ liệu không hợp lệ
+    App --> Browser: Báo lỗi và quay lại danh sách
+  else Dữ liệu hợp lệ
+    App -> DB: Tạo mới hoặc cập nhật mã
+    alt Mã đã tồn tại
+      DB --> App: Báo mã bị trùng
+      App --> Browser: Hiển thị thông báo mã đã tồn tại
+    else Lưu thành công
+      DB --> App: Đã lưu mã giảm giá
+      App --> Browser: Báo thành công, tải lại danh sách
+    end
+  end
+else Xóa mã
+  Admin -> Browser: Chọn xóa mã
+  Browser -> App: POST /admin/coupons/{id}/delete\n(kèm mã xác nhận)
+  App -> App: Kiểm tra mã xác nhận
+  App -> DB: Xóa mã giảm giá
+  DB --> App: Đã xóa
+  App --> Browser: Báo kết quả, tải lại danh sách
+end
+@enduml

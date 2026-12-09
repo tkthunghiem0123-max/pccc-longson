@@ -1,0 +1,44 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - XEM CHI TIẾT SẢN PHẨM
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Khách hàng" as Customer
+boundary "Trình duyệt" as Browser
+control "Website" as App
+control "Trang chi tiết sản phẩm" as ProductPage
+database "CSDL" as DB
+
+Customer -> Browser: Chọn một sản phẩm
+Browser -> App: GET /product/{sku}
+App -> ProductPage: Tìm sản phẩm theo SKU
+ProductPage -> DB: Lấy sản phẩm đang bán
+DB --> ProductPage: Thông tin sản phẩm hoặc không tìm thấy
+
+alt Không tìm thấy sản phẩm
+  ProductPage --> Browser: Hiển thị trang không tìm thấy
+  Browser --> Customer: Thông báo sản phẩm không tồn tại
+else Sản phẩm đang được bán
+  ProductPage -> DB: Lấy ảnh, sản phẩm cùng danh mục\nvà đánh giá đã duyệt
+  DB --> ProductPage: Ảnh, sản phẩm liên quan, đánh giá
+  ProductPage -> ProductPage: Tính điểm đánh giá trung bình
+  ProductPage --> Browser: Hiển thị thông tin chi tiết
+  Browser --> Customer: Xem giá, tồn kho, mô tả, thông số\nvà đánh giá sản phẩm
+end
+@enduml

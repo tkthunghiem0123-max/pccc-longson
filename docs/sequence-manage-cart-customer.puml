@@ -1,0 +1,81 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - QUẢN LÝ GIỎ HÀNG
+autonumber
+hide footbox
+scale max 740 width
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Khách hàng" as Customer
+boundary "Trình duyệt" as Browser
+control "Website" as App
+control "Dịch vụ giỏ hàng" as Cart
+database "CSDL" as DB
+collections "Session" as Session
+
+Customer -> Browser: Mở giỏ hàng
+Browser -> App: GET /cart
+App -> Cart: Đọc giỏ và tính tổng tiền
+alt Đã đăng nhập
+  Cart -> DB: Đọc mặt hàng theo tài khoản
+  DB --> Cart: Danh sách sản phẩm
+else Khách vãng lai
+  Cart -> Session: Đọc giỏ trong phiên
+  Session --> Cart: Mã sản phẩm và số lượng
+  Cart -> DB: Lấy thông tin sản phẩm đang bán
+  DB --> Cart: Danh sách sản phẩm
+end
+Cart --> App: Nội dung giỏ hàng
+App --> Browser: Hiển thị giỏ
+
+alt Thêm sản phẩm – POST /cart/add
+  Customer -> Browser: Chọn sản phẩm và số lượng
+  Browser -> App: Gửi yêu cầu kèm mã xác nhận
+  App -> App: Kiểm tra sản phẩm, số lượng và tồn kho
+  alt Thông tin hợp lệ
+    App -> Cart: Thêm sản phẩm vào giỏ
+    Cart -> Cart: Lưu theo tài khoản hoặc session khách
+    App --> Browser: Trả kết quả thành công
+  else Thông tin sai hoặc vượt tồn kho
+    App --> Browser: Trả thông báo lỗi
+  end
+else Cập nhật số lượng – POST /cart/update
+  Customer -> Browser: Nhập số lượng mới
+  Browser -> App: Gửi yêu cầu kèm mã xác nhận
+  App -> App: Kiểm tra số lượng (1–99) và tồn kho
+  alt Hợp lệ
+    App -> Cart: Cập nhật giỏ trong CSDL hoặc session
+    App --> Browser: Chuyển về /cart
+  else Không hợp lệ
+    App --> Browser: Báo lỗi và chuyển về /cart
+  end
+else Xóa sản phẩm – POST /cart/remove
+  Customer -> Browser: Chọn xóa sản phẩm
+  Browser -> App: Gửi yêu cầu kèm mã xác nhận
+  App -> Cart: Xóa khỏi CSDL hoặc session
+  App --> Browser: Chuyển về /cart
+else Mua ngay – POST /cart/buy-now
+  Customer -> Browser: Chọn Mua ngay
+  Browser -> App: Gửi yêu cầu kèm mã xác nhận
+  App -> App: Kiểm tra sản phẩm và tồn kho
+  alt Còn hàng
+    App -> Cart: Thêm vào CSDL hoặc session
+    App --> Browser: Chuyển đến /checkout
+  else Không hợp lệ hoặc hết hàng
+    App --> Browser: Báo lỗi, quay lại trang sản phẩm
+  end
+end
+@enduml

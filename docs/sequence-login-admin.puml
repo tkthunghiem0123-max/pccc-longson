@@ -1,0 +1,54 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - ĐĂNG NHẬP QUẢN TRỊ
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Quản trị viên" as Admin
+boundary "Trình duyệt" as Browser
+control "Website" as App
+control "Xử lý đăng nhập" as Auth
+database "CSDL\n(users)" as DB
+collections "Session quản trị\npccc_admin_sid" as Session
+
+Admin -> Browser: Mở cổng quản trị
+Browser -> App: GET /admin/login
+App -> Auth: Kiểm tra phiên quản trị
+alt Đã đăng nhập quản trị
+  Auth --> Browser: Chuyển đến /admin
+else Chưa đăng nhập
+  Auth --> Browser: Hiển thị biểu mẫu đăng nhập
+  Admin -> Browser: Nhập email và mật khẩu
+  Browser -> App: POST /admin/login\n(kèm mã xác nhận)
+  App -> App: Kiểm tra mã xác nhận
+  App -> Auth: Kiểm tra thông tin đăng nhập
+  Auth -> DB: Tìm tài khoản theo email
+  DB --> Auth: Tài khoản hoặc không tìm thấy
+  Auth -> Auth: Kiểm tra quyền admin, mật khẩu\nvà trạng thái tài khoản
+  alt Sai thông tin hoặc không có quyền admin
+    Auth --> Browser: Báo email hoặc mật khẩu không đúng
+  else Tài khoản đang bị khóa
+    Auth --> Browser: Báo tài khoản đang bị khóa
+  else Tài khoản quản trị hợp lệ
+    Auth -> Session: Tạo session ID mới
+    Auth -> Session: Lưu user_id và mã xác nhận mới
+    Auth --> Browser: Chuyển đến /admin
+    Browser --> Admin: Hiển thị trang quản trị
+  end
+end
+@enduml

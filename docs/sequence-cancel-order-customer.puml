@@ -1,0 +1,60 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - HỦY ĐƠN HÀNG
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Khách hàng" as Customer
+boundary "Trình duyệt" as Browser
+control "Website" as App
+control "Xử lý đơn hàng" as OrderService
+database "CSDL" as DB
+
+Customer -> Browser: Mở chi tiết đơn hàng
+Browser -> App: GET /orders/{id}
+App -> OrderService: Kiểm tra quyền xem đơn
+OrderService -> DB: Tìm đơn hàng
+DB --> OrderService: Đơn hàng hoặc không tìm thấy
+alt Đơn không tồn tại hoặc không thuộc khách hàng
+  OrderService --> Browser: Trả trang không tìm thấy
+  Browser --> Customer: Hiển thị thông báo
+else Khách được phép xem đơn
+  OrderService --> Browser: Hiển thị đơn hàng của khách hàng
+  Browser --> Customer: Chọn Hủy đơn
+  Customer -> Browser: Xác nhận yêu cầu hủy
+  Browser -> App: POST /orders/{id}/cancel\n(kèm mã xác nhận)
+  App -> App: Kiểm tra mã xác nhận
+  App -> OrderService: Kiểm tra lại quyền và xử lý yêu cầu hủy
+  OrderService -> DB: Bắt đầu giao dịch, hủy nếu đơn đang chờ
+  DB --> OrderService: Đã hủy hoặc trạng thái không phù hợp
+  alt Hủy thành công
+    OrderService -> DB: Hoàn lại tồn kho theo chi tiết đơn
+    OrderService -> DB: Hoàn tất giao dịch
+    OrderService -> Session: Lưu thông báo hủy thành công
+  else Đơn không còn ở trạng thái chờ
+    OrderService -> DB: Hoàn tất giao dịch, không đổi đơn
+    OrderService -> Session: Lưu thông báo chỉ hủy được đơn đang chờ
+  end
+  OrderService --> Browser: Chuyển về /orders/{id}
+  Browser -> App: Tải lại chi tiết đơn hàng
+  App -> DB: Đọc trạng thái đơn mới
+  DB --> App: Thông tin đơn và trạng thái
+  App --> Browser: Hiển thị kết quả hủy đơn
+  Browser --> Customer: Xem trạng thái đơn hàng
+end
+@enduml

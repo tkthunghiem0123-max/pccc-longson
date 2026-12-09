@@ -1,0 +1,55 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - TÌM KIẾM VÀ LỌC SẢN PHẨM
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Khách hàng" as Customer
+boundary "Trình duyệt" as Browser
+control "Website" as Front
+control "Danh sách sản phẩm" as Catalog
+database "CSDL\n(products, categories, brands)" as DB
+
+Customer -> Browser: Nhập từ khóa và chọn bộ lọc
+Browser -> Front: GET /products hoặc /category/{slug}\n(q, brand, min_price, max_price, sort, page)
+Front -> Catalog: Xử lý yêu cầu danh sách sản phẩm
+
+opt Khách truy cập bằng đường dẫn danh mục
+  Catalog -> DB: Tìm danh mục theo slug
+  DB --> Catalog: Thông tin danh mục hoặc không tìm thấy
+end
+
+alt Đường dẫn danh mục không tồn tại
+  Catalog --> Browser: Trả trang danh mục không tồn tại
+  Browser --> Customer: Hiển thị thông báo
+else Danh sách chung hoặc danh mục hợp lệ
+  Catalog -> Catalog: Chuẩn hóa từ khóa tối đa 100 ký tự
+  Catalog -> Catalog: Kiểm tra thương hiệu, giá, thứ tự và trang
+  Catalog -> DB: Đếm sản phẩm đang bán khớp bộ lọc
+  DB --> Catalog: Tổng số sản phẩm phù hợp
+  Catalog -> Catalog: Tính số trang, mỗi trang tối đa 12 sản phẩm
+  Catalog -> DB: Lấy sản phẩm theo bộ lọc, sắp xếp và phân trang
+  DB --> Catalog: Danh sách sản phẩm
+  alt Có kết quả
+    Catalog --> Browser: Hiển thị danh sách, bộ lọc và phân trang
+    Browser --> Customer: Xem kết quả tìm kiếm
+  else Không có sản phẩm phù hợp
+    Catalog --> Browser: Hiển thị trạng thái chưa tìm thấy sản phẩm
+    Browser --> Customer: Điều chỉnh từ khóa hoặc bộ lọc
+  end
+end
+@enduml

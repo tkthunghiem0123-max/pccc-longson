@@ -1,0 +1,70 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - ĐẶT HÀNG
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Khách hàng" as Customer
+boundary "Trình duyệt" as Browser
+control "Website" as App
+control "Xử lý đặt hàng" as Checkout
+database "CSDL" as DB
+collections "Session" as Session
+
+Customer -> Browser: Mở thanh toán
+Browser -> App: GET /checkout
+App -> Checkout: Đọc giỏ và tính tổng
+Checkout -> DB: Lấy sản phẩm, giá, tồn kho
+DB --> Checkout: Nội dung giỏ hàng
+Checkout --> Browser: Hiển thị biểu mẫu
+
+Customer -> Browser: Nhập thông tin và gửi đơn
+Browser -> App: POST /checkout (kèm mã xác nhận)
+App -> App: Kiểm tra mã xác nhận
+App -> Checkout: Kiểm tra thông tin và giỏ hàng
+alt Thông tin sai hoặc giỏ trống
+  Checkout --> Browser: Báo lỗi trên trang thanh toán
+else Thông tin hợp lệ
+  Checkout -> DB: Kiểm tra mã giảm giá, trừ tồn kho\ntrong cùng giao dịch
+  DB --> Checkout: Kết quả kiểm tra điều kiện đặt hàng
+  alt Mã giảm giá không hợp lệ hoặc thiếu hàng
+    Checkout -> DB: Hủy giao dịch
+    Checkout --> Browser: Báo lỗi, yêu cầu kiểm tra lại
+  else Có thể đặt hàng
+    Checkout -> DB: Tạo đơn chờ xác nhận, lưu bản chụp sản phẩm\nvà cập nhật lượt dùng mã giảm giá
+    Checkout -> DB: Hoàn tất giao dịch
+    DB --> Checkout: Mã đơn hàng
+    Checkout -> Session: Xóa giỏ và mã giảm giá
+    opt Khách vãng lai
+      Checkout -> Session: Lưu mã đơn để tra cứu
+    end
+    Checkout --> Browser: Chuyển đến /orders/{id}/success
+    Browser -> App: Mở trang xác nhận đơn
+    App -> DB: Kiểm tra quyền xem và lấy thông tin đơn
+    DB --> App: Chi tiết đơn hàng
+    alt Chuyển khoản
+      App -> DB: Lấy tài khoản ngân hàng
+      DB --> App: Thông tin nhận tiền
+      App --> Browser: Hiển thị QR chuyển khoản
+    else COD
+      App --> Browser: Hiển thị xác nhận đơn COD
+    end
+    Browser --> Customer: Xem kết quả đặt hàng
+  end
+end
+@enduml

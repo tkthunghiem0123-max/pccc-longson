@@ -1,0 +1,312 @@
+@startuml
+title SƠ ĐỒ LIÊN KẾT THỰC THỂ (ERD) - WEBSITE PCCC LONG SƠN
+
+' Bố cục ngang, đơn sắc và bám sát schema MySQL database/schema.sql.
+left to right direction
+skinparam linetype ortho
+skinparam nodesep 35
+skinparam ranksep 70
+skinparam shadowing false
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam defaultFontColor black
+skinparam defaultFontName Arial
+skinparam entity {
+  BackgroundColor white
+  BorderColor black
+  FontColor black
+  FontName Arial
+}
+skinparam arrow {
+  Color black
+  FontColor black
+}
+hide methods
+hide stereotypes
+
+entity "users" as users {
+  * id : INT <<PK>>
+  --
+  name : TEXT
+  email : TEXT <<UK>>
+  phone : TEXT
+  password : TEXT
+  role : TEXT
+  status : TEXT
+  created_at : DATETIME
+}
+
+entity "addresses" as addresses {
+  * id : INT <<PK>>
+  --
+  user_id : INT <<FK>>
+  recipient : TEXT
+  phone : TEXT
+  address : TEXT
+  is_default : INT
+  created_at : DATETIME
+}
+
+entity "carts" as carts {
+  * id : INT <<PK>>
+  --
+  user_id : INT <<FK, nullable>>
+  session_id : VARCHAR(190), unused
+  created_at : DATETIME
+}
+
+entity "cart_items" as cart_items {
+  * id : INT <<PK>>
+  --
+  cart_id : INT <<FK>>
+  product_id : INT <<FK>>
+  quantity : INT
+  created_at : DATETIME
+  ..
+  UNIQUE(cart_id, product_id)
+}
+
+entity "categories" as categories {
+  * id : INT <<PK>>
+  --
+  name : TEXT <<UK>>
+  slug : TEXT <<UK>>
+  description : TEXT
+  created_at : DATETIME
+}
+
+entity "brands" as brands {
+  * id : INT <<PK>>
+  --
+  name : TEXT <<UK>>
+  created_at : DATETIME
+}
+
+entity "products" as products {
+  * id : INT <<PK>>
+  --
+  category_id : INT <<FK, nullable>>
+  brand_id : INT <<FK, nullable>>
+  name : TEXT
+  sku : TEXT <<UK>>
+  description : TEXT
+  specifications : TEXT
+  price : BIGINT
+  sale_price : BIGINT, nullable
+  origin : TEXT
+  stock : INT
+  image : TEXT
+  is_featured : INT
+  is_active : INT
+  created_at : DATETIME
+}
+
+entity "product_images" as product_images {
+  * id : INT <<PK>>
+  --
+  product_id : INT <<FK>>
+  image : TEXT
+  created_at : DATETIME
+}
+
+entity "reviews" as reviews {
+  * id : INT <<PK>>
+  --
+  user_id : INT <<FK>>
+  product_id : INT <<FK>>
+  rating : INT
+  content : TEXT
+  is_approved : INT
+  created_at : DATETIME
+}
+
+entity "orders" as orders {
+  * id : INT <<PK>>
+  --
+  user_id : INT <<FK, nullable>>
+  customer_name : TEXT
+  phone : TEXT
+  address : TEXT
+  note : TEXT
+  payment_method : TEXT
+  payment_status : TEXT
+  status : TEXT
+  subtotal : BIGINT
+  discount : BIGINT
+  total : BIGINT
+  created_at : DATETIME
+}
+
+entity "order_items" as order_items {
+  * id : INT <<PK>>
+  --
+  order_id : INT <<FK>>
+  product_id : INT <<FK, nullable>>
+  product_name : TEXT
+  product_sku : VARCHAR(100), nullable
+  product_image : VARCHAR(500), nullable
+  price : BIGINT
+  quantity : INT
+  created_at : DATETIME
+}
+
+entity "coupons" as coupons {
+  * id : INT <<PK>>
+  --
+  code : TEXT <<UK>>
+  discount_type : TEXT
+  value : BIGINT
+  min_order : BIGINT
+  expires_at : DATE
+  usage_limit : INT
+  used_count : INT
+  created_at : DATETIME
+}
+
+entity "articles" as articles {
+  * id : INT <<PK>>
+  --
+  title : TEXT
+  slug : TEXT <<UK>>
+  excerpt : TEXT
+  content : TEXT
+  image : TEXT
+  is_published : INT
+  created_at : DATETIME
+}
+
+entity "banners" as banners {
+  * id : INT <<PK>>
+  --
+  title : TEXT
+  subtitle : TEXT
+  image : TEXT
+  link : TEXT
+  is_active : INT
+  created_at : DATETIME
+}
+
+entity "social_channels" as social_channels {
+  * id : INT <<PK>>
+  --
+  platform : VARCHAR(40)
+  name : VARCHAR(150)
+  url : VARCHAR(500)
+  click_count : INT
+  is_active : INT
+  sort_order : INT
+  created_at : DATETIME
+}
+
+entity "chatbot_faqs" as chatbot_faqs {
+  * id : INT <<PK>>
+  --
+  keywords : VARCHAR(500)
+  answer : TEXT
+  is_active : INT
+  created_at : DATETIME
+}
+
+entity "chat_messages" as chat_messages {
+  * id : INT <<PK>>
+  --
+  session_id : VARCHAR(64)
+  user_id : INT, nullable (logical reference)
+  sender : ENUM(customer, bot)
+  message : TEXT
+  created_at : DATETIME
+}
+
+entity "contacts" as contacts {
+  * id : INT <<PK>>
+  --
+  name : TEXT
+  email : TEXT
+  phone : TEXT
+  subject : TEXT
+  message : TEXT
+  is_resolved : INT
+  created_at : DATETIME
+}
+
+entity "quote_requests" as quote_requests {
+  * id : INT <<PK>>
+  --
+  name : TEXT
+  phone : TEXT
+  product_interest : TEXT
+  quantity : INT
+  note : TEXT
+  is_resolved : INT
+  created_at : DATETIME
+}
+
+entity "settings" as settings {
+  * key : TEXT <<PK>>
+  --
+  value : TEXT
+  created_at : DATETIME
+}
+
+entity "bank_accounts" as bank_accounts {
+  * id : INT <<PK>>
+  --
+  bank_name : TEXT
+  bank_code : TEXT
+  account_number : TEXT
+  account_name : TEXT
+  qr_image : TEXT
+  is_active : INT
+  is_default : INT
+  sort_order : INT
+  is_demo : INT
+  created_at : DATETIME
+  default_marker : generated, UNIQUE
+}
+
+' Hàng ngang chính: người dùng/giỏ hàng -> sản phẩm -> đơn hàng.
+users -[hidden]right- carts
+carts -[hidden]right- cart_items
+cart_items -[hidden]right- products
+products -[hidden]right- order_items
+order_items -[hidden]right- orders
+
+' Nhóm độc lập được đặt thành một dải ngang bên dưới mô hình chính.
+products -[hidden]down- coupons
+coupons -[hidden]right- articles
+articles -[hidden]right- banners
+banners -[hidden]right- contacts
+contacts -[hidden]right- quote_requests
+quote_requests -[hidden]right- settings
+settings -[hidden]right- bank_accounts
+bank_accounts -[hidden]right- social_channels
+social_channels -[hidden]right- chatbot_faqs
+chatbot_faqs -[hidden]right- chat_messages
+
+users ||--o{ addresses : has
+users |o--o{ carts : owns
+users |o--o{ orders : places
+users ||--o{ reviews : writes
+users |o--o{ chat_messages : identifies
+categories |o--o{ products : groups
+brands |o--o{ products : labels
+products ||--o{ product_images : has
+carts ||--o{ cart_items : contains
+products ||--o{ cart_items : selected
+orders ||--o{ order_items : contains
+products |o--o{ order_items : referenced
+products ||--o{ reviews : receives
+
+note bottom of bank_accounts
+  Schema MySQL/InnoDB, utf8mb4. Standalone tables: coupons, articles,
+  banners, contacts, quote_requests, settings, bank_accounts.
+  Also independent: social_channels and chatbot_faqs; chat_messages.user_id
+  is an optional logical reference to users without a hard foreign key.
+  Product category/brand references use ON DELETE SET NULL.
+  Product images/reviews cascade on product deletion; cart_items references
+  products; order_items.product_id uses ON DELETE SET NULL so its snapshots remain.
+  default_marker is generated from is_default and protected by UNIQUE.
+end note
+
+@enduml
+

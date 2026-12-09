@@ -1,0 +1,65 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - QUẢN LÝ ĐÁNH GIÁ SẢN PHẨM
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Quản trị viên" as Admin
+boundary "Trang quản trị" as Browser
+control "Website" as App
+control "Quản lý đánh giá" as ReviewAdmin
+database "CSDL\n(reviews, users, products)" as DB
+boundary "Trang sản phẩm" as Shop
+
+Admin -> Browser: Mở mục Đánh giá
+Browser -> App: GET /admin/reviews
+App -> ReviewAdmin: Tải danh sách đánh giá
+ReviewAdmin -> DB: Lấy đánh giá, khách và sản phẩm
+DB --> ReviewAdmin: Tối đa 300 đánh giá
+ReviewAdmin --> Browser: Hiển thị danh sách
+
+opt Lọc đánh giá
+  Admin -> Browser: Chọn Tất cả, Chờ duyệt hoặc Đã duyệt
+  Browser -> App: GET /admin/reviews?filter=...
+  App -> DB: Lọc theo trạng thái duyệt
+  DB --> App: Kết quả lọc
+  App --> Browser: Cập nhật danh sách
+end
+
+alt Duyệt đánh giá
+  Admin -> Browser: Chọn Duyệt
+  Browser -> App: POST /admin/reviews/{id}/approve\n(kèm mã xác nhận)
+  App -> App: Kiểm tra mã xác nhận
+  App -> DB: Đặt is_approved = 1
+  DB --> App: Đã duyệt
+  App --> Browser: Báo kết quả và tải lại danh sách
+  opt Khách mở trang sản phẩm
+    Shop -> App: GET /product/{sku}
+    App -> DB: Lấy các đánh giá đã duyệt
+    DB --> App: Đánh giá vừa được duyệt
+    App --> Shop: Hiển thị đánh giá
+  end
+else Xóa đánh giá
+  Admin -> Browser: Chọn Xóa
+  Browser -> App: POST /admin/reviews/{id}/delete\n(kèm mã xác nhận)
+  App -> App: Kiểm tra mã xác nhận
+  App -> DB: Xóa đánh giá
+  DB --> App: Đã xóa
+  App --> Browser: Báo kết quả và tải lại danh sách
+end
+@enduml

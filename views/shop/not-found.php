@@ -1,0 +1,1 @@
+<?php require dirname(__DIR__) . '/partials/header.php'; ?><section class="container py-5 text-center"><div class="empty-state"><span>404</span><h1>Không tìm thấy nội dung</h1><p>Trang hoặc sản phẩm bạn cần có thể đã được chuyển đi.</p><a class="btn btn-danger" href="<?= e(url('/')) ?>">Về trang chủ</a></div></section><?php require dirname(__DIR__) . '/partials/footer.php'; ?>

@@ -1,0 +1,57 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - THỐNG KÊ BÁO CÁO
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Quản trị viên" as Admin
+boundary "Trang quản trị" as Browser
+control "Website" as App
+control "Báo cáo thống kê" as Reports
+database "CSDL\n(orders, order_items)" as DB
+
+Admin -> Browser: Mở mục Báo cáo
+Browser -> App: GET /admin/reports?year=...&month=...
+App -> Reports: Kiểm tra kỳ báo cáo
+Reports -> DB: Tổng hợp đơn hoàn thành\ntheo ngày trong tháng được chọn
+DB --> Reports: Số đơn và doanh thu từng ngày
+Reports -> DB: Tổng hợp doanh thu 12 tháng gần nhất
+DB --> Reports: Doanh thu theo tháng
+Reports -> DB: Tìm 10 sản phẩm bán chạy nhất
+DB --> Reports: Số lượng và doanh thu từng sản phẩm
+Reports -> DB: Tính tổng đơn và doanh thu tháng
+DB --> Reports: Số liệu tổng hợp tháng
+Reports --> Browser: Hiển thị số liệu và biểu đồ
+
+opt Chọn tháng hoặc năm khác
+  Admin -> Browser: Chọn kỳ báo cáo
+  Browser -> App: GET /admin/reports?year=...&month=...
+  App -> Reports: Kiểm tra và tổng hợp lại số liệu
+  Reports -> DB: Truy vấn lại theo kỳ mới
+  DB --> Reports: Dữ liệu báo cáo cập nhật
+  Reports --> Browser: Hiển thị báo cáo mới
+end
+
+opt Xuất danh sách đơn hàng
+  Admin -> Browser: Chọn Xuất CSV
+  Browser -> App: GET /admin/reports/orders.csv
+  App -> DB: Lấy dữ liệu đơn hàng
+  DB --> App: Danh sách đơn
+  App --> Browser: Tải tệp CSV
+end
+@enduml

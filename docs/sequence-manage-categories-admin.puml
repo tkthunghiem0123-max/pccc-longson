@@ -1,0 +1,60 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - QUẢN LÝ DANH MỤC
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Quản trị viên" as Admin
+boundary "Trang quản trị" as Browser
+control "Website" as App
+control "Quản lý danh mục" as CategoryAdmin
+database "CSDL\n(categories, products)" as DB
+
+Admin -> Browser: Mở mục Danh mục
+Browser -> App: GET /admin/categories
+App -> CategoryAdmin: Tải danh sách danh mục
+CategoryAdmin -> DB: Lấy danh mục và số sản phẩm
+DB --> CategoryAdmin: Danh sách danh mục
+CategoryAdmin --> Browser: Hiển thị danh sách
+
+alt Thêm hoặc sửa danh mục
+  Admin -> Browser: Nhập tên, slug, mô tả và lưu
+  Browser -> App: POST /admin/categories hoặc\nPOST /admin/categories/{id}/edit
+  App -> App: Kiểm tra mã xác nhận, tên ≥ 2 ký tự\nvà định dạng slug
+  alt Dữ liệu sai hoặc tên/slug đã tồn tại
+    App --> Browser: Báo lỗi, quay lại danh sách
+  else Dữ liệu hợp lệ
+    App -> DB: Thêm mới hoặc cập nhật danh mục
+    DB --> App: Đã lưu
+    App --> Browser: Báo thành công, tải lại danh sách
+  end
+else Xóa danh mục
+  Admin -> Browser: Chọn Xóa
+  Browser -> App: POST /admin/categories/{id}/delete\n(kèm mã xác nhận)
+  App -> App: Kiểm tra mã xác nhận
+  App -> DB: Đếm sản phẩm thuộc danh mục
+  DB --> App: Số lượng sản phẩm
+  alt Danh mục còn sản phẩm
+    App --> Browser: Báo cần chuyển sản phẩm trước khi xóa
+  else Danh mục không còn sản phẩm
+    App -> DB: Xóa danh mục
+    DB --> App: Đã xóa
+    App --> Browser: Báo xóa thành công, tải lại danh sách
+  end
+end
+@enduml

@@ -1,0 +1,55 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - QUẢN LÝ CHATBOT
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Quản trị viên" as Admin
+boundary "Trang quản trị" as Browser
+control "Website" as App
+control "Quản lý câu trả lời" as ChatbotAdmin
+database "CSDL\n(chatbot_faqs)" as DB
+
+Admin -> Browser: Mở mục Chatbot
+Browser -> App: GET /admin/chatbot
+App -> ChatbotAdmin: Tải danh sách câu trả lời
+ChatbotAdmin -> DB: Lấy từ khóa, câu trả lời và trạng thái
+DB --> ChatbotAdmin: Danh sách FAQ
+ChatbotAdmin --> Browser: Hiển thị danh sách và biểu mẫu
+
+alt Thêm hoặc sửa câu trả lời
+  Admin -> Browser: Nhập từ khóa, câu trả lời, trạng thái
+  Browser -> App: POST /admin/chatbot hoặc\nPOST /admin/chatbot/{id}/edit\n(kèm mã xác nhận)
+  App -> App: Kiểm tra mã xác nhận
+  App -> ChatbotAdmin: Kiểm tra từ khóa 2–500 ký tự\nvà câu trả lời tối thiểu 2 ký tự
+  alt Dữ liệu không hợp lệ
+    ChatbotAdmin --> Browser: Báo lỗi, tải lại danh sách
+  else Dữ liệu hợp lệ
+    ChatbotAdmin -> DB: Thêm hoặc cập nhật FAQ\nvà trạng thái bật/tắt
+    DB --> ChatbotAdmin: Đã lưu
+    ChatbotAdmin --> Browser: Báo thành công, tải lại danh sách
+  end
+else Xóa câu trả lời
+  Admin -> Browser: Chọn xóa FAQ
+  Browser -> App: POST /admin/chatbot/{id}/delete\n(kèm mã xác nhận)
+  App -> App: Kiểm tra mã xác nhận
+  App -> DB: Xóa câu trả lời
+  DB --> App: Đã xóa
+  App --> Browser: Báo kết quả, tải lại danh sách
+end
+@enduml

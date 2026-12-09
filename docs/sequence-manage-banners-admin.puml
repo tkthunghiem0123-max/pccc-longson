@@ -1,0 +1,62 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - QUẢN LÝ BANNER
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Quản trị viên" as Admin
+boundary "Trang quản trị" as Browser
+boundary "Trang chủ cửa hàng" as Home
+control "Website" as App
+control "Quản lý banner" as BannerAdmin
+database "CSDL\n(banners)" as DB
+
+Admin -> Browser: Mở mục Banner
+Browser -> App: GET /admin/banners
+App -> BannerAdmin: Tải danh sách và biểu mẫu
+BannerAdmin -> DB: Lấy danh sách banner
+DB --> BannerAdmin: Nội dung, ảnh và trạng thái
+BannerAdmin --> Browser: Hiển thị danh sách banner
+
+alt Thêm hoặc sửa banner
+  Admin -> Browser: Nhập nội dung và lưu
+  Browser -> App: POST /admin/banners hoặc\nPOST /admin/banners/{id}/edit\n(kèm mã xác nhận)
+  App -> App: Kiểm tra mã, tiêu đề, ảnh, liên kết\nvà trạng thái bật/tắt
+  alt Dữ liệu không hợp lệ
+    App --> Browser: Báo lỗi và quay lại biểu mẫu
+  else Dữ liệu hợp lệ
+    App -> DB: Tạo mới hoặc cập nhật banner
+    DB --> App: Đã lưu
+    App --> Browser: Báo thành công, tải lại danh sách
+  end
+else Xóa banner
+  Admin -> Browser: Chọn xóa banner
+  Browser -> App: POST /admin/banners/{id}/delete\n(kèm mã xác nhận)
+  App -> App: Kiểm tra mã xác nhận
+  App -> DB: Xóa banner
+  DB --> App: Đã xóa
+  App --> Browser: Báo kết quả, tải lại danh sách
+end
+
+opt Banner đang bật
+  Home -> App: GET /
+  App -> DB: Lấy banner đang hoạt động
+  DB --> App: Danh sách banner
+  App --> Home: Hiển thị trang chủ có banner
+end
+@enduml

@@ -1,0 +1,60 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - GỬI ĐÁNH GIÁ SẢN PHẨM
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Khách hàng" as Customer
+boundary "Trình duyệt" as Browser
+control "Website" as App
+control "Xử lý đánh giá" as Review
+database "CSDL\n(products, reviews)" as DB
+
+Customer -> Browser: Mở trang sản phẩm
+Browser -> App: GET /product/{sku}
+App -> DB: Lấy sản phẩm đang bán\nvà đánh giá đã duyệt
+DB --> App: Thông tin sản phẩm, đánh giá
+App --> Browser: Hiển thị chi tiết sản phẩm
+
+alt Khách chưa đăng nhập
+  Browser --> Customer: Hiển thị liên kết đăng nhập để đánh giá
+else Khách đã đăng nhập
+  Customer -> Browser: Chọn số sao và nhập nhận xét
+  Browser -> App: POST /product/{sku}/reviews\n(kèm mã xác nhận)
+  App -> App: Kiểm tra mã xác nhận
+  App -> Review: Kiểm tra sản phẩm và nội dung
+  Review -> DB: Tìm sản phẩm đang bán theo SKU
+  DB --> Review: Sản phẩm hoặc không tìm thấy
+  alt Sản phẩm không tồn tại
+    Review --> Browser: Báo lỗi và chuyển đến /products
+  else Sản phẩm hợp lệ
+    Review -> Review: Kiểm tra số sao 1–5, nội dung 5–1.000 ký tự
+    alt Nội dung không hợp lệ
+      Review --> Browser: Báo lỗi và quay lại phần đánh giá
+    else Nội dung hợp lệ
+      Review -> DB: Lưu đánh giá với trạng thái chờ duyệt
+      DB --> Review: Đã lưu
+      Review --> Browser: Báo đánh giá sẽ hiện sau khi được duyệt
+    end
+    Browser -> App: Mở lại /product/{sku}#reviews
+    App -> DB: Đọc đánh giá đã được duyệt
+    DB --> App: Danh sách đánh giá công khai
+    App --> Browser: Hiển thị thông báo và đánh giá đã duyệt
+  end
+end
+@enduml

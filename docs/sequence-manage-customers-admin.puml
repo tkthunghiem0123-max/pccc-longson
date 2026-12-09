@@ -1,0 +1,56 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - QUẢN LÝ KHÁCH HÀNG
+autonumber
+hide footbox
+scale max 740x900
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ArrowColor #B42318
+  LifeLineBorderColor #D9DEE7
+  LifeLineBackgroundColor #FFFFFF
+  ParticipantBorderColor #B42318
+  ParticipantBackgroundColor #FFF8F4
+  ParticipantFontColor #21242B
+  ParticipantFontStyle bold
+  ActorBorderColor #B42318
+  ActorFontColor #21242B
+  GroupBorderColor #D9DEE7
+  GroupBackgroundColor #FAFAFB
+}
+
+actor "Quản trị viên" as Admin
+boundary "Trang quản trị" as Browser
+control "Website" as App
+control "Quản lý khách hàng" as CustomerAdmin
+database "CSDL\n(users, orders)" as DB
+
+Admin -> Browser: Mở mục Khách hàng
+Browser -> App: GET /admin/customers
+App -> CustomerAdmin: Tải danh sách khách hàng
+CustomerAdmin -> DB: Lấy khách và thống kê đơn/chi tiêu
+DB --> CustomerAdmin: Tối đa 250 khách hàng
+CustomerAdmin --> Browser: Hiển thị danh sách
+
+alt Tìm kiếm khách hàng
+  Admin -> Browser: Nhập tên, email hoặc số điện thoại
+  Browser -> App: GET /admin/customers?q=...
+  App -> DB: Tìm tài khoản có role khách hàng
+  DB --> App: Danh sách phù hợp
+  App --> Browser: Hiển thị kết quả
+else Xem chi tiết khách hàng
+  Admin -> Browser: Chọn một khách hàng
+  Browser -> App: GET /admin/customers/{id}
+  App -> DB: Lấy hồ sơ và đơn hàng của khách
+  DB --> App: Thông tin khách hàng và đơn hàng
+  App --> Browser: Hiển thị trang chi tiết
+  opt Khóa hoặc mở khóa tài khoản
+    Admin -> Browser: Chọn trạng thái mới
+    Browser -> App: POST /admin/customers/{id}/status\n(kèm mã xác nhận)
+    App -> App: Kiểm tra mã xác nhận và trạng thái
+    App -> DB: Cập nhật active hoặc locked
+    DB --> App: Đã cập nhật
+    App --> Browser: Báo kết quả tại trang chi tiết
+  end
+end
+@enduml

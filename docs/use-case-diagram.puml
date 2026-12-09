@@ -1,0 +1,119 @@
+@startuml
+title SƠ ĐỒ USE CASE - WEBSITE MUA BÁN THIẾT BỊ PCCC LONG SƠN
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam linetype ortho
+skinparam nodesep 18
+skinparam ranksep 22
+skinparam usecase {
+  BackgroundColor #FFF8F4
+  BorderColor #B42318
+  ArrowColor #555B64
+}
+skinparam rectangle {
+  BorderColor #8F1D15
+  FontColor #21242B
+}
+
+actor "Khách hàng" as Customer
+actor "Quản trị viên" as Admin
+
+rectangle "HỆ THỐNG WEBSITE PCCC LONG SƠN" {
+  package "CHỨC NĂNG KHÁCH HÀNG" {
+    (Xem trang chủ) as UC_Home
+    (Tìm kiếm / lọc sản phẩm) as UC_Search
+    (Xem chi tiết sản phẩm) as UC_Product
+    (Xem tin tức / chính sách) as UC_Content
+    (Gửi liên hệ / yêu cầu báo giá) as UC_Request
+    (Đăng ký / đăng nhập khách hàng) as UC_CustomerAuth
+    (Đăng xuất khách hàng) as UC_CustomerLogout
+    (Cập nhật hồ sơ / đổi mật khẩu) as UC_Profile
+    (Quản lý giỏ hàng) as UC_Cart
+    (Mua ngay) as UC_BuyNow
+    (Đặt hàng / thanh toán COD hoặc chuyển khoản) as UC_Checkout
+    (Đặt hàng với tư cách khách vãng lai) as UC_GuestOrder
+    (Xem QR / thông tin chuyển khoản) as UC_QR
+    (Áp dụng mã giảm giá) as UC_Coupon
+    (Xem lịch sử / hủy đơn chờ xác nhận) as UC_OrderHistory
+    (Gửi đánh giá sản phẩm) as UC_Review
+    (Xem kênh truyền thông) as UC_Social
+    (Chat với chatbot) as UC_Chatbot
+  }
+
+  package "CHỨC NĂNG QUẢN TRỊ" {
+    (Đăng nhập quản trị) as UC_AdminAuth
+    (Đăng xuất quản trị) as UC_AdminLogout
+    (Xem dashboard / báo cáo / xuất CSV) as UC_Report
+    (Quản lý sản phẩm / tồn kho / ẩn hiện) as UC_ProductAdmin
+    (Xóa hẳn sản phẩm, giữ bản chụp đơn cũ) as UC_HardDelete
+    (Quản lý danh mục) as UC_CatalogAdmin
+    (Quản lý đơn hàng / xác nhận thanh toán) as UC_OrderAdmin
+    (Xác nhận thanh toán chuyển khoản) as UC_PaymentAdmin
+    (Quản lý khách hàng) as UC_CustomerAdmin
+    (Quản lý mã giảm giá) as UC_CouponAdmin
+    (Quản lý bài viết / banner) as UC_ContentAdmin
+    (Duyệt / xóa đánh giá) as UC_ReviewAdmin
+    (Xử lý liên hệ / yêu cầu báo giá) as UC_RequestAdmin
+    (Cài đặt cửa hàng / tài khoản ngân hàng / ảnh QR) as UC_Settings
+    (Quản lý kênh truyền thông) as UC_SocialAdmin
+    (Quản lý chatbot) as UC_ChatbotAdmin
+    (Xem lịch sử chat) as UC_ChatHistory
+  }
+}
+
+Customer --> UC_Home
+Customer --> UC_Search
+Customer --> UC_Product
+Customer --> UC_Content
+Customer --> UC_Request
+Customer --> UC_CustomerAuth
+Customer --> UC_CustomerLogout
+Customer --> UC_Profile
+Customer --> UC_Cart
+Customer --> UC_BuyNow
+Customer --> UC_Checkout
+Customer --> UC_GuestOrder
+Customer --> UC_QR
+Customer --> UC_Coupon
+Customer --> UC_OrderHistory
+Customer --> UC_Review
+Customer --> UC_Social
+Customer --> UC_Chatbot
+
+Admin --> UC_AdminAuth
+Admin --> UC_AdminLogout
+Admin --> UC_Report
+Admin --> UC_ProductAdmin
+Admin --> UC_HardDelete
+Admin --> UC_CatalogAdmin
+Admin --> UC_OrderAdmin
+Admin --> UC_PaymentAdmin
+Admin --> UC_CustomerAdmin
+Admin --> UC_CouponAdmin
+Admin --> UC_ContentAdmin
+Admin --> UC_ReviewAdmin
+Admin --> UC_RequestAdmin
+Admin --> UC_Settings
+Admin --> UC_SocialAdmin
+Admin --> UC_ChatbotAdmin
+Admin --> UC_ChatHistory
+
+UC_BuyNow ..> UC_Cart : <<include>>
+UC_BuyNow ..> UC_Checkout : <<include>>
+UC_GuestOrder ..> UC_Checkout : <<include>>
+UC_HardDelete ..> UC_ProductAdmin : <<extend>>
+UC_QR ..> UC_Checkout : <<extend>>
+UC_Coupon ..> UC_Checkout : <<extend>>
+UC_PaymentAdmin ..> UC_OrderAdmin : <<extend>>
+
+note bottom of UC_AdminAuth
+  Chỉ role = admin được truy cập khu vực quản trị;
+  cổng đăng nhập và session tách biệt khách hàng.
+end note
+note bottom of UC_QR
+  Chỉ đơn chuyển khoản chưa thanh toán mới hiển thị QR;
+  COD tự chuyển sang đã thanh toán khi đơn hoàn thành.
+end note
+@enduml

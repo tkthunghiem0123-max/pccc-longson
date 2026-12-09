@@ -1,0 +1,34 @@
+@startuml
+title SƠ ĐỒ TRÌNH TỰ - QUẢN LÝ KÊNH TRUYỀN THÔNG
+autonumber
+actor "Quản trị viên" as Admin
+boundary "Trang admin" as UI
+control "Website PCCC" as Web
+database "MySQL" as DB
+boundary "Trang cửa hàng" as Shop
+
+Admin -> UI: Mở mục Kênh truyền thông
+UI -> Web: GET /admin/social-channels
+Web -> DB: Lấy danh sách kênh và click_count
+DB --> UI: Danh sách kênh
+UI --> Admin: Hiển thị danh sách và biểu mẫu
+alt Thêm hoặc sửa kênh
+  Admin -> UI: Nhập nền tảng, tên, URL, thứ tự, trạng thái
+  UI -> Web: POST /admin/social-channels (CSRF)
+  Web -> Web: Kiểm tra dữ liệu và URL HTTP/HTTPS
+  Web -> DB: Thêm mới hoặc cập nhật kênh
+  DB --> Web: Xác nhận lưu
+  Web --> UI: Thông báo thành công
+else Xóa kênh
+  Admin -> UI: Chọn Xóa
+  UI -> Web: POST /admin/social-channels/{id}/delete (CSRF)
+  Web -> DB: Xóa kênh
+  DB --> UI: Xác nhận xóa
+end
+opt Khách bấm kênh đang bật
+  Shop -> Web: GET /go/channel/{id}
+  Web -> DB: Tăng click_count, lấy URL đang bật
+  DB --> Web: URL kênh
+  Web --> Shop: HTTP 302 tới URL hợp lệ
+end
+@enduml
